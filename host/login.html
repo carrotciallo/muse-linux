@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muse</title>
+<style>
+  @font-face {
+    font-family: 'Optimistic AI';
+    src: url('fonts/OptimisticAIVF.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: block;
+  }
+  :root {
+    color-scheme: light dark;
+    --window-bg: #F3F3F3;
+    --bg-primary: #FCFCFC;
+    --bg-secondary: #F3F4F5;
+    --fill-primary: #FFFFFF;
+    --fill-secondary: #F3F4F5;
+    --fill-elevated: rgba(0, 0, 0, 0.051);
+    --fill-elevated-hover: rgba(0, 0, 0, 0.075);
+    --fill-divider: rgba(0, 0, 0, 0.102);
+    --text-primary: #111112;
+    --text-secondary: rgba(0, 4, 9, 0.588);
+    --text-tertiary: rgba(0, 7, 17, 0.369);
+    --accent: #0064D4;
+    --accent-hover: #005FC9;
+    --accent-pressed: #005ABE;
+    --text-white: #FFFFFF;
+    --error: #FF3B30;
+    --text-destructive: #C01F37;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --window-bg: #202020;
+      --bg-primary: #181819;
+      --bg-secondary: #181819;
+      --fill-primary: #28292B;
+      --fill-secondary: #28292B;
+      --fill-elevated: rgba(255, 255, 255, 0.121);
+      --fill-elevated-hover: rgba(255, 255, 255, 0.149);
+      --fill-divider: rgba(255, 255, 255, 0.122);
+      --text-primary: #FFFFFF;
+      --text-secondary: rgba(242, 247, 255, 0.529);
+      --text-tertiary: rgba(241, 246, 255, 0.38);
+      --accent: #4B93FF;
+      --accent-hover: #4790F6;
+      --accent-pressed: #4486E9;
+      --text-white: #FFFFFF;
+      --error: #FF453A;
+      --text-destructive: #FA4758;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: 'Optimistic AI', system-ui, -apple-system, 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .drag-strip { position: fixed; top: 0; left: 0; right: 0; height: 32px; -webkit-app-region: drag; z-index: 20; }
+  .view { height: 100%; display: flex; flex-direction: column; background: var(--bg-primary); }
+  .main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+    overflow-y: auto;
+  }
+  .pane { width: min(368px, calc(100vw - 48px)); display: flex; flex-direction: column; align-items: stretch; }
+  .brand { display: flex; justify-content: center; margin-bottom: 23px; }
+  .brand svg { width: 71px; height: 71px; display: block; }
+  h1 {
+    margin: 0 0 16px;
+    font-size: 24px;
+    line-height: 1.3;
+    font-weight: 500;
+    text-align: center;
+    letter-spacing: 0;
+    color: var(--text-primary);
+  }
+  .subtitle { margin: -12px 0 16px; font-size: 16px; line-height: 22px; font-weight: 400; text-align: center; color: var(--text-secondary); }
+  .step { display: flex; flex-direction: column; gap: 12px; }
+  .hidden { display: none !important; }
+  .field {
+    width: 100%;
+    height: 54px;
+    padding: 0 16px;
+    border-radius: 20px;
+    border: 1px solid var(--fill-divider);
+    background: var(--fill-primary);
+    color: var(--text-primary);
+    font: 400 16px/22px 'Optimistic AI', system-ui, sans-serif;
+    outline: none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .field::placeholder { color: var(--text-secondary); }
+  .field:focus { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  select.field { padding-right: 44px; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 8l4.5 4.5L14.5 8' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; }
+  .btn {
+    border: 0;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 500;
+    text-align: center;
+    transition: background-color .12s ease, opacity .12s ease;
+    -webkit-app-region: no-drag;
+  }
+  .btn.primary {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 20px;
+    border-radius: 22px;
+    background: var(--accent);
+    color: var(--text-white);
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .btn.primary:hover { background: var(--accent-hover); }
+  .btn.primary:active { background: var(--accent-pressed); }
+  .btn.flat {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    border-radius: 22px;
+    background: var(--fill-elevated);
+    color: var(--text-primary);
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .btn.flat:hover { background: var(--fill-elevated-hover); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .landing .pane { align-items: center; }
+  .landing .brand { margin-bottom: 4px; }
+  .landing .brand svg { width: 100px; height: 100px; }
+  .landing h1 { margin: 0 24px 32px; font-size: 28px; line-height: 36px; font-weight: 500; }
+  .landing .btn.primary { width: auto; min-width: 180px; min-height: 36px; height: 36px; padding: 8px 20px; font-size: 15px; line-height: 20px; border-radius: 18px; }
+  .landing .btn.flat { width: auto; min-width: 180px; min-height: 36px; height: 36px; margin-top: 12px; padding: 8px 14px; font-size: 14px; line-height: 20px; border-radius: 18px; }
+  .landing .step { width: 100%; align-items: center; gap: 0; }
+  .wordmark { display: flex; justify-content: center; padding: 0 0 20px; color: var(--text-primary); }
+  .wordmark svg { width: 50px; height: 10px; display: block; }
+  .msg { min-height: 18px; margin-top: 12px; color: var(--error); font-size: 13px; line-height: 18px; text-align: center; word-break: break-word; }
+  .msg.ok { color: var(--text-secondary); }
+  .code-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 6px 0 0; }
+  .code-box {
+    width: 100%;
+    min-width: 0;
+    height: 56px;
+    padding: 0;
+    border: 1px solid var(--fill-divider);
+    border-radius: 20px;
+    background: var(--fill-primary);
+    color: var(--text-primary);
+    text-align: center;
+    font: 500 22px/56px 'Optimistic AI', system-ui, sans-serif;
+    outline: none;
+  }
+  .code-box:focus { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .field-group { display: flex; flex-direction: column; gap: 12px; }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; color: var(--text-primary); font-size: 14px; line-height: 20px; cursor: pointer; user-select: none; }
+  .checkbox-row input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+  .text-btn { border: 0; background: transparent; color: var(--accent); font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500; cursor: pointer; padding: 10px 8px; -webkit-app-region: no-drag; }
+  .text-btn:hover { text-decoration: underline; }
+  .text-btn:disabled { opacity: .5; cursor: default; }
+  .account {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 12px;
+    border: 1px solid var(--fill-divider);
+    border-radius: 14px;
+    background: var(--fill-primary);
+    color: var(--text-primary);
+    font: 500 16px/22px 'Optimistic AI', system-ui, sans-serif;
+    text-align: left;
+    cursor: pointer;
+    -webkit-app-region: no-drag;
+  }
+  .account:hover { background: var(--bg-secondary); }
+  .avatar {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--fill-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+  .back {
+    position: fixed;
+    top: 44px;
+    left: 20px;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 22px;
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-app-region: no-drag;
+  }
+  .back:hover { background: var(--fill-elevated); }
+  .back svg { width: 20px; height: 20px; }
+  .spinner {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 3px solid var(--fill-divider);
+    border-top-color: var(--accent);
+    animation: spin 0.9s linear infinite;
+    margin: 4px auto 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+</style>
+</head>
+<body>
+<div class="drag-strip"></div>
+<button class="back hidden" id="btn-back" aria-label="返回">
+  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4.5L7 10l5.5 5.5"/></svg>
+</button>
+<div class="view landing" id="view" data-screen="landing">
+  <main class="main">
+    <div class="pane">
+      <div class="brand" aria-hidden="true">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="muse-logo-grad" gradientUnits="userSpaceOnUse" x1="133.245" y1="109.046" x2="24.9203" y2="-12.5565">
+              <stop offset="0.254808" stop-color="#0082FB"/>
+              <stop offset="0.697115" stop-color="#0064E0"/>
+              <stop offset="1" stop-color="#0040DC"/>
+            </linearGradient>
+          </defs>
+          <path fill="url(#muse-logo-grad)" d="M24.6257 16.1214C28.2365 16.1214 30.8187 18.9408 30.8187 23.3643C30.8185 27.7868 30.1055 31.7765 28.9225 40.2466C28.0743 46.1813 26.62 55.2418 26.0132 59.0088C27.1782 56.7815 29.9074 51.5757 30.3914 50.5982C36.1081 39.061 42.0657 28.7544 43.7826 26.0254C46.0594 22.382 48.062 20.9229 51.1597 20.9229C52.7685 20.923 54.6826 21.7357 55.6315 22.819C56.9178 24.2895 57.1859 26.6602 57.1411 29.244C57.0738 33.2073 56.5599 39.5264 55.8553 46.5698C55.5416 49.7057 54.9365 56.1066 54.5288 60.4004C58.1883 53.8532 64.9609 41.8109 67.6921 37.6058C70.0727 33.9402 72.466 31.5797 75.6836 31.5796C78.4595 31.5796 81.8809 33.5416 81.6772 38.7573C81.3774 46.4556 80.2673 63.2232 79.7607 70.7479C83.1662 65.7913 87.6377 58.4543 89.3148 55.6966C91.0104 52.908 92.75 50.6542 95.3898 50.5778C98.0987 50.4995 99.913 52.341 99.9959 55.1839C100.078 58.0277 98.3835 61.2256 96.1344 64.856C93.6937 68.7957 90.9621 73.0123 87.6383 76.9491C84.3148 80.8856 81.2604 83.8782 76.5991 83.8786C72.4243 83.8786 69.4869 81.1043 69.283 76.0254C69.1768 73.364 69.6804 67.6405 70.0602 63.1673C70.5 57.9875 71.0315 52.9861 71.403 49.6786C67.7337 56.3979 60.0101 70.4676 56.5348 75.9603C53.1343 81.3339 51.4774 83.2269 47.8882 83.2275C44.2977 83.2275 42.7226 80.6416 42.6717 76.7497C42.6142 72.5285 45.7852 47.1821 46.8587 38.737C45.1183 42.4616 40.839 51.6056 38.1551 57.0435C35.5587 62.3055 31.204 71.3978 28.0436 76.6357C25.7668 80.4094 23.2092 83.2273 19.4173 83.2275C15.6252 83.2275 13.4847 80.6784 13.4847 76.5788C13.4847 72.4794 14.6716 65.6492 15.9465 57.1777C16.5839 53.0781 17.3108 48.6133 18.1315 43.8761C18.7324 40.448 19.7764 34.4169 20.4183 30.7129C17.502 35.2539 12.2536 43.4278 10.6567 45.8903C8.88113 48.6291 7.28747 50.626 4.64681 50.6266C1.7329 50.6266 0.000532901 48.3522 0 45.7113C0 43.0703 1.34323 41.0344 3.52376 37.4512C6.32403 32.8465 11.3578 26.57 14.1154 23.2747C17.3656 19.3912 20.6139 16.1219 24.6257 16.1214Z"/>
+        </svg>
+      </div>
+      <h1 id="title">欢迎使用 Muse</h1>
+      <p class="subtitle hidden" id="subtitle"></p>
+
+      <div id="step-landing" class="step">
+        <button id="btn-login" class="btn primary">登录</button>
+        <button id="btn-signup" class="btn flat">注册</button>
+      </div>
+
+      <div id="step-contact" class="step hidden">
+        <div class="field-group">
+          <input id="contact" class="field" type="text" autocomplete="username" placeholder="手机号或邮箱" autofocus>
+          <button id="btn-send" class="btn primary">继续</button>
+        </div>
+      </div>
+
+      <div id="step-code" class="step hidden">
+        <div class="field-group">
+          <div class="code-row" id="code-row">
+            <input class="code-box" type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="6 位数安全码">
+            <input class="code-box" type="text" inputmode="numeric" maxlength="1" aria-label="6 位数安全码">
+            <input class="code-box" type="text" inputmode="numeric" maxlength="1" aria-label="6 位数安全码">
+            <input class="code-box" type="text" inputmode="numeric" maxlength="1" aria-label="6 位数安全码">
+            <input class="code-box" type="text" inputmode="numeric" maxlength="1" aria-label="6 位数安全码">
+            <input class="code-box" type="text" inputmode="numeric" maxlength="1" aria-label="6 位数安全码">
+          </div>
+          <label class="checkbox-row"><input type="checkbox" id="remember-device"><span id="remember-text">记住这台设备</span></label>
+          <button id="btn-verify" class="btn primary">继续</button>
+        </div>
+      </div>
+
+      <div id="step-twofactor" class="step hidden">
+        <div class="field-group">
+          <select id="method" class="field" aria-label="验证方式"></select>
+          <button id="btn-send-2fa" class="btn flat">发送验证码</button>
+          <div class="code-row" id="code2-row">
+            <input class="code-box" type="text" inputmode="numeric" maxlength="1" aria-label="验证码">
+            <input class="code-box" type="text" inputmode="numeric" maxlength="1" aria-label="验证码">
+            <input class="code-box" type="text" inputmode="numeric" maxlength="1" aria-label="验证码">
+            <input class="code-box" type="text" inputmode="numeric" maxlength="1" aria-label="验证码">
+            <input class="code-box" type="text" inputmode="numeric" maxlength="1" aria-label="验证码">
+            <input class="code-box" type="text" inputmode="numeric" maxlength="1" aria-label="验证码">
+          </div>
+          <button id="btn-verify-2fa" class="btn primary">确认</button>
+        </div>
+      </div>
+
+      <div id="step-account" class="step hidden">
+        <div class="field-group" id="accounts"></div>
+      </div>
+
+      <div id="step-checkpoint" class="step hidden">
+        <div class="field-group">
+          <button id="btn-open-checkpoint" class="btn primary">在浏览器中打开</button>
+          <button id="btn-checkpoint-done" class="btn flat">我已验证</button>
+        </div>
+      </div>
+
+      <div id="step-done" class="step hidden">
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="subtitle" id="done-text">正在登录…</p>
+      </div>
+
+      <div class="msg" id="msg"></div>
+    </div>
+  </main>
+  <footer class="wordmark" id="wordmark" aria-hidden="true">
+    <svg viewBox="0 0 5000 1000" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
+      <path d="M 1840.232 32.132 L 2028.308 32.132 L 2348.105 610.62 L 2667.898 32.132 L 2851.903 32.132 L 2851.903 982.696 L 2698.456 982.696 L 2698.456 254.16 L 2418.039 758.639 L 2274.096 758.639 L 1993.679 254.16 L 1993.679 982.696 L 1840.232 982.696 Z"/>
+      <path d="M 3346.861 999.674 Q 3240.256 999.674 3159.465 952.485 Q 3078.66 905.296 3033.515 821.783 Q 2988.355 738.265 2988.364 630.312 Q 2988.364 521.002 3032.496 436.803 Q 3076.629 352.622 3155.052 305.078 Q 3233.477 257.563 3335.32 257.55 Q 3436.481 257.55 3509.478 305.416 Q 3582.453 353.294 3621.845 439.518 Q 3661.217 525.753 3661.226 641.853 L 3661.226 683.943 L 3140.453 683.943 Q 3154.715 770.869 3210.73 820.759 Q 3266.744 870.667 3352.293 870.662 Q 3420.866 870.662 3470.435 850.294 Q 3519.992 829.925 3563.456 788.511 L 3644.932 888.317 Q 3523.382 999.683 3346.861 999.674 Z M 3458.894 435.78 Q 3410.677 386.562 3332.605 386.553 Q 3256.553 386.553 3205.297 436.803 Q 3154.024 487.049 3140.453 571.919 L 3513.891 571.919 Q 3507.095 485.007 3458.894 435.78 Z"/>
+      <path d="M 3847.281 400.141 L 3706.051 400.141 L 3706.051 274.529 L 3847.281 274.529 L 3847.281 66.765 L 3995.295 66.765 L 3995.295 274.529 L 4209.849 274.529 L 4209.849 400.141 L 3995.295 400.141 L 3995.295 718.577 Q 3995.295 798.01 4022.454 831.963 Q 4049.599 865.924 4115.475 865.911 Q 4144.656 865.911 4165.04 863.535 Q 4185.409 861.168 4209.849 857.084 L 4209.849 981.335 A 419.435 419.435 0 0 1 4153.156 993.561 A 446.182 446.182 0 0 1 4086.955 998.313 Q 3847.27 998.313 3847.281 736.232 Z"/>
+      <path d="M 4981.182 982.696 L 4835.882 982.696 L 4835.882 883.566 Q 4797.18 939.249 4737.432 969.455 Q 4677.678 999.657 4601.635 999.675 Q 4507.94 999.675 4435.628 951.801 Q 4363.316 903.935 4321.9 820.084 Q 4280.479 736.228 4280.481 628.275 Q 4280.481 519.641 4322.58 436.119 Q 4364.67 352.614 4439.023 305.078 Q 4513.37 257.564 4609.782 257.551 Q 4682.432 257.551 4740.146 285.733 A 257.734 257.734 0 0 1 4835.882 365.509 L 4835.882 274.53 L 4981.182 274.53 Z M 4833.168 522.354 Q 4809.391 461.924 4758.139 426.953 Q 4706.866 391.99 4639.659 391.99 Q 4544.592 391.99 4488.25 455.811 Q 4431.884 519.636 4431.895 628.274 Q 4431.895 737.598 4486.212 801.414 Q 4540.523 865.239 4633.55 865.235 Q 4702.116 865.235 4755.764 829.925 Q 4809.391 794.637 4833.168 734.87 Z"/>
+      <path d="M 1098.818 0 C 975.427 0 878.97 92.936 791.654 210.993 C 671.665 58.215 571.318 0 451.231 0 C 206.404 0 18.818 318.621 18.818 655.862 C 18.818 866.897 120.913 1000 291.921 1000 C 415.002 1000 503.521 941.974 660.887 666.897 C 660.887 666.897 726.484 551.055 771.612 471.258 Q 795.332 509.556 821.576 553.793 L 895.369 677.931 C 1039.117 918.479 1119.208 1000 1264.335 1000 C 1430.931 1000 1523.645 865.077 1523.645 649.655 C 1523.645 296.552 1331.83 0 1098.818 0 Z M 540.887 592.414 C 413.3 792.414 369.162 837.241 298.128 837.241 C 225.025 837.241 181.576 773.063 181.576 658.621 C 181.576 413.793 303.645 163.448 449.162 163.448 C 527.964 163.448 593.816 208.958 694.685 353.361 C 598.906 500.272 540.887 592.414 540.887 592.414 Z M 1022.415 567.236 L 934.185 420.088 Q 898.37 361.84 865.347 312.858 C 944.867 190.122 1010.46 128.966 1088.473 128.966 C 1250.542 128.966 1380.197 367.586 1380.197 660.69 C 1380.197 772.414 1343.603 837.242 1267.783 837.242 C 1195.113 837.241 1160.396 789.247 1022.415 567.236 Z"/>
+    </svg>
+  </footer>
+</div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const FALLBACK = {
+    landingTitle: '欢迎使用 Muse', login: '登录', signup: '注册', titleContact: '登录', titleCode: '输入验证码',
+    titleTwoFactor: '确认你的 Meta 账户', titleAccount: '选择账户', titleCheckpoint: '你目前无法使用你的账户', titleDone: '正在登录…',
+    subTwoFactor: '请选择一种验证方式。', subAccount: '选择要继续使用的 Meta 账户。',
+    subCheckpoint: '要继续使用账户，请点击“在浏览器中打开”，按提示完成安全验证后再回来。',
+    contactPlaceholder: '手机号或邮箱', continue: '继续', rememberDevice: '记住这台设备', sendCode: '发送验证码',
+    confirm: '确认', openBrowser: '在浏览器中打开', verified: '我已验证', codeSent: '验证码已发送',
+    codeSentTo: '验证码已发送至 {contact}', sending: '正在发送…', verifying: '正在验证…', needContact: '请输入手机号或邮箱',
+    needCode6: '请输入 6 位验证码', needCode: '请输入验证码', sendFailed: '发送失败', requestFailed: '请求失败，请重试',
+    securityCode: '6 位数安全码', code: '验证码', authMethod: '验证方式', back: '返回', signingIn: '正在登录…',
+  };
+  const L = (window.museLogin && window.museLogin.strings) || FALLBACK;
+  const steps = ['landing', 'contact', 'code', 'twofactor', 'account', 'checkpoint', 'done'];
+  let lastContact = '';
+
+  function boxes(rowId) { return Array.from($(rowId).querySelectorAll('.code-box')); }
+  function codeValue(rowId) { return boxes(rowId).map((b) => b.value).join(''); }
+  function clearCode(rowId) { boxes(rowId).forEach((b) => { b.value = ''; }); }
+  function wireCodeRow(rowId, submitId) {
+    const bs = boxes(rowId);
+    bs.forEach((box, i) => {
+      box.addEventListener('input', () => {
+        box.value = box.value.replace(/\D/g, '').slice(0, 1);
+        if (box.value && i < bs.length - 1) bs[i + 1].focus();
+        if (codeValue(rowId).length === 6) $(submitId).click();
+      });
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !box.value && i > 0) { bs[i - 1].focus(); bs[i - 1].value = ''; e.preventDefault(); }
+        if (e.key === 'ArrowLeft' && i > 0) bs[i - 1].focus();
+        if (e.key === 'ArrowRight' && i < bs.length - 1) bs[i + 1].focus();
+        if (e.key === 'Enter') $(submitId).click();
+      });
+      box.addEventListener('paste', (e) => {
+        const text = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+        if (!text) return;
+        e.preventDefault();
+        bs.forEach((b, j) => { b.value = text[j] || ''; });
+        const next = Math.min(text.length, bs.length - 1);
+        bs[next].focus();
+        if (text.length === 6) $(submitId).click();
+      });
+    });
+  }
+  wireCodeRow('code-row', 'btn-verify');
+  wireCodeRow('code2-row', 'btn-verify-2fa');
+
+  function titleFor(step) {
+    return { landing: L.landingTitle, contact: L.titleContact, code: L.titleCode, twofactor: L.titleTwoFactor, account: L.titleAccount, checkpoint: L.titleCheckpoint, done: L.titleDone }[step] || '';
+  }
+  function subtitleFor(step) {
+    return { twofactor: L.subTwoFactor, account: L.subAccount, checkpoint: L.subCheckpoint }[step] || '';
+  }
+  function applyLocale() {
+    document.documentElement.lang = String((window.museLogin && window.museLogin.locale) || 'zh_CN').replace('_', '-');
+    $('btn-login').textContent = L.login;
+    $('btn-signup').textContent = L.signup;
+    $('btn-send').textContent = L.continue;
+    $('contact').placeholder = L.contactPlaceholder;
+    $('remember-text').textContent = L.rememberDevice;
+    $('btn-verify').textContent = L.continue;
+    $('btn-send-2fa').textContent = L.sendCode;
+    $('btn-verify-2fa').textContent = L.confirm;
+    $('btn-open-checkpoint').textContent = L.openBrowser;
+    $('btn-checkpoint-done').textContent = L.verified;
+    $('done-text').textContent = L.signingIn;
+    $('btn-back').setAttribute('aria-label', L.back);
+    $('method').setAttribute('aria-label', L.authMethod);
+    boxes('code-row').forEach((b) => b.setAttribute('aria-label', L.securityCode));
+    boxes('code2-row').forEach((b) => b.setAttribute('aria-label', L.code));
+  }
+
+  function show(step) {
+    for (const s of steps) $('step-' + s).classList.toggle('hidden', s !== step);
+    $('title').textContent = titleFor(step);
+    const sub = $('subtitle');
+    const subText = subtitleFor(step);
+    if (subText) { sub.textContent = subText; sub.classList.remove('hidden'); } else { sub.textContent = ''; sub.classList.add('hidden'); }
+    const isLanding = step === 'landing';
+    $('view').classList.toggle('landing', isLanding);
+    $('view').dataset.screen = step;
+    $('wordmark').classList.toggle('hidden', !isLanding && step !== 'done');
+    $('btn-back').classList.toggle('hidden', isLanding || step === 'done');
+    if (step === 'landing') $('btn-login').focus();
+    else if (step === 'contact') $('contact').focus();
+    else if (step === 'code') boxes('code-row')[0].focus();
+    else if (step === 'twofactor') boxes('code2-row')[0].focus();
+  }
+  function setMsg(text, ok) { const m = $('msg'); m.textContent = text || ''; m.className = 'msg' + (ok ? ' ok' : ''); }
+  function busy(btn, on) { if (btn) btn.disabled = on; }
+  async function run(fn) { try { await fn(); } catch (e) { setMsg(String(e && e.message || e)); } }
+
+  async function backToContact() {
+    await window.museLogin.restart();
+    clearCode('code-row');
+    clearCode('code2-row');
+    show('contact');
+    setMsg('', true);
+  }
+  $('btn-back').onclick = () => run(backToContact);
+
+  function handle(res) {
+    if (!res || !res.ok) { setMsg((res && res.error) || L.requestFailed); return; }
+    if (res.warning) setMsg(res.warning, true);
+    switch (res.next) {
+      case 'code': {
+        const sub = $('subtitle');
+        const sentText = lastContact ? L.codeSentTo.replace('{contact}', lastContact) : L.codeSent;
+        clearCode('code-row');
+        show('code');
+        sub.textContent = sentText;
+        sub.classList.remove('hidden');
+        setMsg(res.codeSent ? '' : L.codeSent, !res.codeSent);
+        boxes('code-row')[0].focus();
+        break;
+      }
+      case 'twofactor': {
+        const sel = $('method'); sel.innerHTML = '';
+        (res.methods || []).forEach((m) => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.label || m.type || m.id; sel.appendChild(o); });
+        clearCode('code2-row');
+        show('twofactor');
+        setMsg('', true);
+        break;
+      }
+      case 'account': {
+        const box = $('accounts'); box.innerHTML = '';
+        (res.accounts || []).forEach((a) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'account';
+          const av = document.createElement('span');
+          av.className = 'avatar';
+          av.textContent = String(a.name || '?').trim().slice(0, 1).toUpperCase();
+          const name = document.createElement('span');
+          name.textContent = a.name || a.id;
+          b.appendChild(av);
+          b.appendChild(name);
+          b.onclick = () => run(async () => { const r = await window.museLogin.selectAccount(a.id); if (r && r.ok && r.next === 'done') { show('done'); return; } handle(r); });
+          box.appendChild(b);
+        });
+        show('account');
+        setMsg('', true);
+        break;
+      }
+      case 'checkpoint': window.__checkpointUrl = res.url || ''; show('checkpoint'); setMsg('', true); break;
+      case 'done': show('done'); break;
+      default: show('contact');
+    }
+  }
+
+  $('btn-login').onclick = () => { show('contact'); setMsg('', true); };
+  $('btn-signup').onclick = () => run(async () => { await window.museLogin.openUrl('https://muse.ai/'); });
+  $('btn-send').onclick = () => run(async () => {
+    const contact = $('contact').value.trim();
+    if (!contact) { setMsg(L.needContact); return; }
+    lastContact = contact;
+    busy($('btn-send'), true); setMsg(L.sending, true);
+    try { handle(await window.museLogin.requestCode(contact)); } finally { busy($('btn-send'), false); }
+  });
+  $('btn-verify').onclick = () => run(async () => {
+    const code = codeValue('code-row');
+    if (code.length < 6) { setMsg(L.needCode6); return; }
+    busy($('btn-verify'), true); setMsg(L.verifying, true);
+    try { handle(await window.museLogin.verify(code)); } finally { busy($('btn-verify'), false); }
+  });
+  $('btn-send-2fa').onclick = () => run(async () => {
+    busy($('btn-send-2fa'), true);
+    try { const r = await window.museLogin.sendTwoFactor($('method').value); setMsg(r && r.ok ? L.codeSent : ((r && r.error) || L.sendFailed), !!(r && r.ok)); } finally { busy($('btn-send-2fa'), false); }
+  });
+  $('btn-verify-2fa').onclick = () => run(async () => {
+    const code = codeValue('code2-row');
+    if (!code) { setMsg(L.needCode); return; }
+    busy($('btn-verify-2fa'), true); setMsg(L.verifying, true);
+    try { handle(await window.museLogin.confirmTwoFactor($('method').value, code)); } finally { busy($('btn-verify-2fa'), false); }
+  });
+  $('btn-open-checkpoint').onclick = () => run(async () => { if (window.__checkpointUrl) await window.museLogin.openUrl(window.__checkpointUrl); });
+  $('btn-checkpoint-done').onclick = () => run(backToContact);
+  $('contact').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-send').click(); });
+  applyLocale();
+  show('landing');
+})();
+</script>
+</body>
+</html>

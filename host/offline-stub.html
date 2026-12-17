@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Muse offline stub</title></head>
+<body>
+<script>
+window.__test = { readySent: false, init: null, reply: null };
+window.endoHatch = {
+  init(p) { window.__test.init = p; window.webkit.messageHandlers.endoHatch.postMessage({ action: 'requestNameRequirement', id: 1, accountSession: p.accountSession }); },
+  provideNameRequirement(id, v) { window.__test.reply = { id: id, v: v }; window.webkit.messageHandlers.endoHatch.postMessage({ action: 'offlineDone', id: 2 }); },
+};
+window.__test.readySent = true;
+window.webkit.messageHandlers.endoHatch.postMessage({ action: 'ready', generation: 1 });
+</script>
+</body></html>

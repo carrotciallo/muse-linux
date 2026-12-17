@@ -1,0 +1,20 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+*.AppImage
+*.msix
+*.msixbundle
+
+# Proprietary Meta Muse assets (extracted locally via scripts/extract-msix.sh)
+embed/
+host/fonts/OptimisticAIVF.woff2
+host/quickchat-avatar.png
+
+# Local compiled helpers, certs, logs & handoff notes
+host/cursor-helper/agent-cursor-overlay
+__pycache__/
+*.pyc
+certs/
+HANDOFF.md
+*.log
+.env

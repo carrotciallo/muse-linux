@@ -1,0 +1,67 @@
+{
+  "name": "muse-linux",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Unofficial Linux desktop host for Meta Muse (Windows Embed port)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/carrotciallo/muse-linux.git"
+  },
+  "main": "host/main.js",
+  "scripts": {
+    "login": "node auth/login.js",
+    "probe": "node host/run.js",
+    "start": "electron .",
+    "dist": "electron-builder --linux AppImage --x64"
+  },
+  "devDependencies": {
+    "electron": "^45.8.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "ai.muse.embed.linux",
+    "productName": "Muse",
+    "directories": {
+      "output": "dist"
+    },
+    "asarUnpack": [
+      "host/hotkeys.py"
+    ],
+    "files": [
+      "host/**/*",
+      "!host/run.js",
+      "!host/offline-stub.html",
+      "auth/flow.js",
+      "auth/provision.js",
+      "auth/origin-helper.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "embed/hatch",
+        "to": "embed/hatch"
+      },
+      {
+        "from": "host/cursor-helper/agent-cursor-overlay",
+        "to": "cursor-helper/agent-cursor-overlay"
+      }
+    ],
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility",
+      "executableName": "muse",
+      "icon": "host/icon.png",
+      "syncDesktopName": true
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://example.invalid/muse"
+      }
+    ]
+  },
+  "desktopName": "muse.desktop"
+}
