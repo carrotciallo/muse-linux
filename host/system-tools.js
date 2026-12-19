@@ -92,7 +92,7 @@ function fetchUrl(targetUrl, maxBytes, redirectCount = 0) {
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') { reject(new Error('Only http/https allowed')); return; }
     if (isPrivateHost(parsed.hostname)) { reject(new Error('Refusing local or private network address')); return; }
     const mod = parsed.protocol === 'https:' ? https : http;
-    const req = mod.get(parsed, { headers: { 'User-Agent': 'Muse-Linux/0.1.0' }, timeout: 25000 }, (res) => {
+    const req = mod.get(parsed, { headers: { 'User-Agent': 'Muse-Linux/0.1.1' }, timeout: 25000 }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
         const next = new URL(res.headers.location, parsed).href;

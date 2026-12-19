@@ -83,20 +83,20 @@ Place your downloaded `Facebook.Muse_*.msixbundle` anywhere and run:
 # Run directly in dev mode
 npm start
 
-# Build a portable AppImage (dist/Muse-0.1.0.AppImage)
+# Build a portable AppImage (dist/Muse-0.1.1.AppImage)
 npm run dist
 ```
 
 Launch the AppImage on Wayland:
 
 ```bash
-./dist/Muse-0.1.0.AppImage --no-sandbox --appimage-extract-and-run --ozone-platform=wayland
+./dist/Muse-0.1.1.AppImage --no-sandbox --appimage-extract-and-run --ozone-platform=wayland
 ```
 
 Start silently in the system tray (great for autostart):
 
 ```bash
-./dist/Muse-0.1.0.AppImage --no-sandbox --appimage-extract-and-run --ozone-platform=wayland --hidden
+./dist/Muse-0.1.1.AppImage --no-sandbox --appimage-extract-and-run --ozone-platform=wayland --hidden
 ```
 
 ---

@@ -1,6 +1,6 @@
 {
   "name": "muse-linux",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Unofficial Linux desktop host for Meta Muse (Windows Embed port)",
   "license": "MIT",

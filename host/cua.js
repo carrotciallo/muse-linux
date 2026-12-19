@@ -111,7 +111,7 @@ const PAGE_SCRIPT = `(function () {
       client_id: NODE_ID,
       platform: 'linux',
       display_name: 'Linux PC',
-      version: '0.1.0',
+      version: '0.1.1',
       device_metadata: { device_family: 'PC', model_id: 'PC', is_wakeup_supported: false, delivery_app: 'hatch' },
       enabled_permissions: ['accessibility', 'full_disk_access'],
       capabilities: {
