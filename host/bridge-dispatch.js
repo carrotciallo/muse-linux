@@ -1,4 +1,4 @@
-// endoHatch bridge message router and drag-region injection helper.
+// endoHatch bridge message router.
 'use strict';
 const crypto = require('crypto');
 const fs = require('fs');
@@ -7,42 +7,6 @@ const { handleOpenFile, handleSaveFile } = require('./files');
 const { readLocale, saveLocale, loadAccountState, saveAccountState } = require('./settings');
 const account = require('./account');
 const creds = require('./creds');
-
-const lastDragRects = new WeakMap();
-
-function applyDragRegions(targetWin, rects) {
-  if (!targetWin || targetWin.isDestroyed() || !Array.isArray(rects)) return;
-  const serialized = JSON.stringify(rects);
-  if (lastDragRects.get(targetWin) === serialized) return;
-  lastDragRects.set(targetWin, serialized);
-  const script = `(() => {
-    if (!window.__museElementFromPointOrig && document.elementsFromPoint) {
-      window.__museElementFromPointOrig = document.elementFromPoint.bind(document);
-      document.elementFromPoint = function (x, y) {
-        const list = document.elementsFromPoint(x, y);
-        for (const el of list) {
-          if (el && el.closest && el.closest('#muse-drag-layer')) continue;
-          return el;
-        }
-        return window.__museElementFromPointOrig(x, y);
-      };
-    }
-    let layer = document.getElementById('muse-drag-layer');
-    if (!layer) {
-      layer = document.createElement('div');
-      layer.id = 'muse-drag-layer';
-      document.documentElement.appendChild(layer);
-    }
-    layer.innerHTML = '';
-    layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483646;';
-    for (const r of ${serialized}) {
-      const d = document.createElement('div');
-      d.style.cssText = 'position:fixed;left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.width + 'px;height:' + r.height + 'px;-webkit-app-region:drag;pointer-events:auto;background:transparent;';
-      layer.appendChild(d);
-    }
-  })()`;
-  targetWin.webContents.executeJavaScript(script).catch(() => {});
-}
 
 function createBridgeDispatcher(ctx) {
   let lastGatewayRefreshAt = 0;
@@ -59,7 +23,7 @@ function createBridgeDispatcher(ctx) {
     const sourceWin = (event && event.sender ? BrowserWindow.fromWebContents(event.sender) : null) || win;
     const isQuickChat = !!(quickChat && quickChat.window && sourceWin === quickChat.window);
     const surface = isQuickChat ? 'thread' : 'full-app';
-    ctx.probeEvents.push(action);
+    if (ctx.probe) ctx.probeEvents.push(action);
 
     if (action !== 'windowDragRegions' && action !== 'connectionState' && action !== 'setFloatingButtonPosition') {
       const meta = [];
@@ -111,10 +75,8 @@ function createBridgeDispatcher(ctx) {
         if (voiceUI && typeof voiceUI.setTheme === 'function') voiceUI.setTheme(mode);
       }
     }
-    if (action === 'windowDragRegions') {
-      applyDragRegions(sourceWin, msg.rects);
-      return;
-    }
+    // Drag regions are static CSS injected by preload.js.
+    if (action === 'windowDragRegions') return;
     if (voiceUI && (action.startsWith('webVoiceCall') || action === 'voiceCallButtonShown')) {
       voiceUI.handle(action, msg);
       return;
@@ -362,4 +324,4 @@ function createBridgeDispatcher(ctx) {
   };
 }
 
-module.exports = { applyDragRegions, createBridgeDispatcher };
+module.exports = { createBridgeDispatcher };

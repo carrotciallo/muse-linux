@@ -108,8 +108,26 @@ const endoBoot = {
   nativeVoiceCall: false,
   webVoiceCallsDisabled: false,
   nativeActivationControls: false,
-  windowDragRegions: hyprland,
+  // The page's own drag-region tracker hit-tests ~3 points every 8px across the
+  // top bar on every resize/DOM mutation (60ms+ per frame on a wide window).
+  // A static CSS region below gives the same result for free.
+  windowDragRegions: false,
 };
+// Frameless Hyprland window: top 40px strip is draggable, interactive elements
+// (same selector the page uses) are carved out. The strip is inserted before
+// <body> because Electron folds drag/no-drag rects in document order.
+if (hyprland) {
+  window.addEventListener('DOMContentLoaded', () => {
+    const style = document.createElement('style');
+    style.textContent = '#muse-drag-strip{position:fixed;top:0;left:0;right:0;height:40px;pointer-events:none;-webkit-app-region:drag;}'
+      + 'a[href],button,input,textarea,select,summary,[role="button"],[role="link"],[role="tab"],[role="menuitem"],[role="checkbox"],[role="switch"],[role="slider"],[role="textbox"],'
+      + '[contenteditable]:not([contenteditable="false"]),[draggable="true"],[tabindex]:not([tabindex="-1"]),[data-hatch-native-space-slot],img,svg,canvas,video{-webkit-app-region:no-drag;}';
+    const strip = document.createElement('div');
+    strip.id = 'muse-drag-strip';
+    document.head.appendChild(style);
+    document.documentElement.insertBefore(strip, document.body);
+  }, { once: true });
+}
 const i18n = { [locale]: loadTable(locale) };
 if (process.contextIsolated) {
   contextBridge.exposeInMainWorld('webkit', api);

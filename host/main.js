@@ -262,7 +262,7 @@ function handleShortcutAction(lane, phase) {
 
 const handleBridge = createBridgeDispatcher({
   OFFLINE, OFFLINE_LEASE, CONFIG_DIR, TOKEN_FILE, EMBED, APP_RUN_SESSION_ID,
-  probeEvents,
+  probe: PROBE, probeEvents,
   getWin: () => win,
   getQuickChat: () => quickChat,
   getVoiceUI: () => voiceUI,
@@ -409,7 +409,11 @@ const gotLock = OFFLINE || app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
-  app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
+  // A duplicate silent autostart must not surface the window.
+  app.on('second-instance', (_e, argv) => {
+    if (!win || argv.includes('--hidden') || argv.includes('--silent') || argv.includes('--background')) return;
+    win.show(); win.focus();
+  });
   app.on('before-quit', () => {
     quitting = true;
     if (prefsStore && typeof prefsStore.flushSync === 'function') prefsStore.flushSync();

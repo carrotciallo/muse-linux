@@ -117,13 +117,14 @@ function moveWindowAsync(address, x, y, cb) {
   });
 }
 
+// Per-window props set through the dispatcher survive `hyprctl reload`, which
+// drops window rules registered at runtime via `hyprctl eval`.
 function applyNoFrameProps(address) {
   if (!address) return;
-  const target = 'address:' + address;
-  hyprCli(['setprop', target, 'no_blur', 'true', 'lock']);
-  hyprCli(['setprop', target, 'no_shadow', 'true', 'lock']);
-  hyprCli(['setprop', target, 'border_size', '0', 'lock']);
-  hyprCli(['setprop', target, 'rounding', '0', 'lock']);
+  const win = JSON.stringify('address:' + address);
+  for (const [prop, value] of [['no_blur', '1'], ['no_shadow', '1'], ['border_size', '0'], ['rounding', '0']]) {
+    hyprCli(['dispatch', 'hl.dsp.window.set_prop({ window = ' + win + ', prop = "' + prop + '", value = "' + value + '" })']);
+  }
 }
 
 function placeFloating({ title, width, height, x, y, noFrame = false, workspaceId = null }) {
